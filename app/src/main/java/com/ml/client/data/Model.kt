@@ -66,3 +66,18 @@ data class FlowUser(
     val job: String = "",
     val auth: Int = -1
 )
+
+data class RatioItem(
+    val coin: Int = 0,
+    val ratio: Int = 0
+)
+
+data class WalletRecord(
+    val id: Int = 0,
+    val coin: Int = 0,
+    val money: Double = 0.0,
+    val type: Int = 0,
+    val status: Int = 0,
+    val created_at: String = "",
+    val msg: String = ""
+)

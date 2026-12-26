@@ -5,6 +5,8 @@ import com.google.gson.reflect.TypeToken
 import com.ml.client.data.ApiResp
 import com.ml.client.data.FlowUser
 import com.ml.client.data.LoginData
+import com.ml.client.data.RatioItem
+import com.ml.client.data.WalletRecord
 import com.ml.client.data.UserProfile
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -122,5 +124,31 @@ class Api(private val store: com.ml.client.data.Store) {
         val b = Request.Builder().url(base + "follows")
         headers().forEach { (k, v) -> b.addHeader(k, v) }
         return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 提现档位 */
+    fun ratios(): ApiResp<List<RatioItem>> {
+        val b = Request.Builder().url(base + "wallets/ratios")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<List<RatioItem>>>() {})
+    }
+
+    /** 提现 */
+    fun withdraw(name: String, account: String, coin: Int, certNo: String = ""): ApiResp<String> {
+        val fb = FormBody.Builder()
+            .add("name", name)
+            .add("account", account)
+            .add("coin", coin.toString())
+        if (certNo.isNotBlank()) fb.add("cert_no", certNo)
+        val b = Request.Builder().url(base + "wallets/dec")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(fb.build()).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 钱包流水 */
+    fun walletRecords(page: Int): ApiResp<List<WalletRecord>> {
+        val b = Request.Builder().url(base + "record/wallets?page=" + page)
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<List<WalletRecord>>>() {})
     }
 }

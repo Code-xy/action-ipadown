@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ml.client.App
 import com.ml.client.data.FlowUser
+import com.ml.client.data.RatioItem
+import com.ml.client.data.WalletRecord
 import com.ml.client.im.IM
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,6 +28,12 @@ class AppViewModel : ViewModel() {
     var flowsBusy by mutableStateOf(false)
     var flowsPage by mutableIntStateOf(1)
     var flowsTip by mutableStateOf("")
+    var showWallet by mutableStateOf(false)
+    var coin by mutableIntStateOf(0)
+    var ratios by mutableStateOf<List<RatioItem>>(emptyList())
+    var records by mutableStateOf<List<WalletRecord>>(emptyList())
+    var walletTip by mutableStateOf("")
+    var walletBusy by mutableStateOf(false)
 
     init {
         // 已有登录态时自动连 IM
@@ -164,6 +172,36 @@ class AppViewModel : ViewModel() {
                 if (r?.code == 200) {
                     flows = flows.map { if (it.id == u.id) it.copy(follow = true) else it }
                 } else flowsTip = r?.msg ?: "关注失败"
+            }
+        }
+    }
+
+    fun loadWallet() {
+        walletBusy = true
+        thread {
+            val p = try { api.profile(store.userId) } catch (e: Exception) { null }
+            val r = try { api.ratios() } catch (e: Exception) { null }
+            val rec = try { api.walletRecords(1) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                walletBusy = false
+                if (p?.data != null) coin = p.data!!.coin
+                r?.data?.let { ratios = it }
+                rec?.data?.let { records = it }
+                if (p == null) walletTip = "余额刷新失败"
+            }
+        }
+    }
+
+    fun doWithdraw(name: String, account: String, coinCount: Int) {
+        if (walletBusy) return
+        walletBusy = true
+        walletTip = ""
+        thread {
+            val r = try { api.withdraw(name, account, coinCount) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                walletBusy = false
+                walletTip = r?.msg ?: "网络异常"
+                if (r?.code == 200) loadWallet()
             }
         }
     }
