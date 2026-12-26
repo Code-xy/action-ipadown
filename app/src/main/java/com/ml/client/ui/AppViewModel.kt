@@ -18,6 +18,8 @@ class AppViewModel : ViewModel() {
     private val api get() = App.api
 
     val nickname: String get() = store.nickname
+    val robot get() = App.robot
+    var showSettings by mutableStateOf(false)
 
     init {
         // 已有登录态时自动连 IM

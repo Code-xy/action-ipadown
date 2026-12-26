@@ -13,6 +13,7 @@ import com.ml.client.ui.AppViewModel
 import com.ml.client.ui.ChatScreen
 import com.ml.client.ui.LoginScreen
 import com.ml.client.ui.SessionScreen
+import com.ml.client.ui.SettingsScreen
 import com.ml.client.ui.theme.MlTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,6 +36,7 @@ private fun Root() {
     val vm: AppViewModel = viewModel()
     when {
         !vm.loggedIn -> LoginScreen(vm)
+        vm.showSettings -> SettingsScreen(vm)
         vm.peer.isNotEmpty() -> ChatScreen(vm)
         else -> SessionScreen(vm)
     }

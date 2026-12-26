@@ -14,7 +14,10 @@ import com.tencent.imsdk.v2.V2TIMSendCallback
 import com.tencent.imsdk.v2.V2TIMSimpleMsgListener
 import com.tencent.imsdk.v2.V2TIMUserInfo
 import com.tencent.imsdk.v2.V2TIMValueCallback
+import com.ml.client.core.AutoReply
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 object IM {
     const val SDK_APP_ID = 1600093767
@@ -63,6 +66,10 @@ object IM {
                         )
                     }
                     loadSessions()
+                    // 自动回复
+                    try {
+                        AutoReply.onRecv(uid, sender?.nickName ?: uid, text ?: "")
+                    } catch (_: Throwable) { }
                 }
             })
         }
@@ -162,5 +169,25 @@ object IM {
                     lastError.value = "发送失败 $code ${desc ?: ""}"
                 }
             })
+    }
+
+    /** 同步发送（供自动回复用，等待结果最多 15s） */
+    fun sendTextToAwait(peer: String, text: String): Boolean {
+        if (peer.isEmpty() || text.isBlank()) return false
+        val msg = V2TIMManager.getMessageManager().createTextMessage(text)
+        val latch = CountDownLatch(1)
+        var ok = false
+        V2TIMManager.getMessageManager().sendMessage(
+            msg, peer, null, V2TIMMessage.V2TIM_PRIORITY_NORMAL, false, null,
+            object : V2TIMSendCallback<V2TIMMessage> {
+                override fun onProgress(progress: Int) {}
+                override fun onSuccess(m: V2TIMMessage?) { ok = true; latch.countDown() }
+                override fun onError(code: Int, desc: String?) {
+                    lastError.value = "发送失败 $code ${desc ?: ""}"
+                    latch.countDown()
+                }
+            })
+        latch.await(15, TimeUnit.SECONDS)
+        return ok
     }
 }
