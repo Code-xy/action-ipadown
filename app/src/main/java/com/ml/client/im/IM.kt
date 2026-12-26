@@ -5,6 +5,7 @@ import com.ml.client.data.ChatMsg
 import com.ml.client.data.SessionItem
 import com.tencent.imsdk.v2.V2TIMCallback
 import com.tencent.imsdk.v2.V2TIMConversation
+import com.tencent.imsdk.v2.V2TIMConversationResult
 import com.tencent.imsdk.v2.V2TIMManager
 import com.tencent.imsdk.v2.V2TIMMessage
 import com.tencent.imsdk.v2.V2TIMSDKConfig
@@ -39,24 +40,28 @@ object IM {
                 override fun onConnecting() { lastError.value = "正在连接…" }
                 override fun onConnectSuccess() { lastError.value = "" }
                 override fun onConnectFailed(code: Int, error: String?) {
-                    lastError.value = "连接失败 $code $error"
+                    lastError.value = "连接失败 $code ${error ?: ""}"
                 }
-                override fun onKickedOffline() { loginState.value = 0; lastError.value = "已在其他设备登录" }
-                override fun onUserSigExpired() { loginState.value = 0; lastError.value = "登录已过期" }
+                override fun onKickedOffline() {
+                    loginState.value = 0
+                    lastError.value = "已在其他设备登录"
+                }
+                override fun onUserSigExpired() {
+                    loginState.value = 0
+                    lastError.value = "登录已过期，请重新登录"
+                }
             })
         if (!listenerAdded) {
             listenerAdded = true
             V2TIMManager.getInstance().addSimpleMsgListener(object : V2TIMSimpleMsgListener() {
                 override fun onRecvC2CTextMessage(msgID: String?, sender: V2TIMUserInfo?, text: String?) {
                     val uid = sender?.userID ?: ""
-                    val name = sender?.nickName ?: uid
                     if (uid.isNotEmpty() && uid == currentPeer) {
                         messages.value = messages.value + ChatMsg(
                             msgID ?: System.currentTimeMillis().toString(),
                             false, text ?: "", System.currentTimeMillis() / 1000
                         )
                     }
-                    // 刷新会话
                     loadSessions()
                 }
             })
@@ -88,12 +93,14 @@ object IM {
 
     fun loadSessions() {
         V2TIMManager.getConversationManager()
-            .getConversationList(0, 100, object : V2TIMValueCallback<List<V2TIMConversation>> {
-                override fun onSuccess(list: MutableList<V2TIMConversation>?) {
-                    sessions.value = (list ?: emptyList()).mapNotNull { c ->
-                        val uid = c.userID ?: c.groupID ?: return@mapNotNull null
+            .getConversationList(0, 100, object : V2TIMValueCallback<V2TIMConversationResult> {
+                override fun onSuccess(result: V2TIMConversationResult?) {
+                    val list: List<V2TIMConversation> =
+                        result?.conversationList ?: emptyList<V2TIMConversation>()
+                    sessions.value = list.mapNotNull { c ->
+                        val uid = c.userID ?: return@mapNotNull null
                         val last = c.lastMessage
-                        val txt = last?.textElem?.text ?: last?.summary ?: ""
+                        val txt = last?.textElem?.text ?: ""
                         SessionItem(
                             userId = uid,
                             name = c.showName ?: uid,
@@ -104,7 +111,9 @@ object IM {
                         )
                     }.sortedByDescending { it.time }
                 }
-                override fun onError(code: Int, desc: String?) { lastError.value = "拉会话失败 $code $desc" }
+                override fun onError(code: Int, desc: String?) {
+                    lastError.value = "拉会话失败 $code ${desc ?: ""}"
+                }
             })
     }
 
@@ -113,25 +122,28 @@ object IM {
         peerName.value = name
         messages.value = emptyList()
         V2TIMManager.getMessageManager()
-            .getC2CHistoryMessageList(peer, 40, null, object : V2TIMValueCallback<List<V2TIMMessage>> {
-                override fun onSuccess(msgs: MutableList<V2TIMMessage>?) {
-                    messages.value = (msgs ?: emptyList()).map {
-                        ChatMsg(
-                            msgId = it.msgId ?: "",
-                            isSelf = it.isSelf,
-                            text = it.textElem?.text ?: "",
-                            time = it.timestamp,
-                            status = it.status
-                        )
+            .getC2CHistoryMessageList(peer, 40, null,
+                object : V2TIMValueCallback<MutableList<V2TIMMessage>> {
+                    override fun onSuccess(msgs: MutableList<V2TIMMessage>?) {
+                        messages.value = (msgs ?: mutableListOf()).map {
+                            ChatMsg(
+                                msgId = it.msgID ?: "",
+                                isSelf = it.isSelf,
+                                text = it.textElem?.text ?: "",
+                                time = it.timestamp,
+                                status = it.status
+                            )
+                        }
                     }
-                }
-                override fun onError(code: Int, desc: String?) { lastError.value = "拉消息失败 $code $desc" }
-            })
+                    override fun onError(code: Int, desc: String?) {
+                        lastError.value = "拉消息失败 $code ${desc ?: ""}"
+                    }
+                })
     }
 
     fun closeChat() { currentPeer = "" }
 
-    fun sendText(text: String, onReport: ((String) -> Unit)? = null) {
+    fun sendText(text: String, onSent: ((String) -> Unit)? = null) {
         val peer = currentPeer
         if (peer.isEmpty() || text.isBlank()) return
         val msg = V2TIMManager.getMessageManager().createTextMessage(text)
@@ -141,10 +153,10 @@ object IM {
                 override fun onProgress(progress: Int) {}
                 override fun onSuccess(m: V2TIMMessage?) {
                     messages.value = messages.value + ChatMsg(
-                        m?.msgId ?: System.currentTimeMillis().toString(),
+                        m?.msgID ?: System.currentTimeMillis().toString(),
                         true, text, System.currentTimeMillis() / 1000
                     )
-                    onReport?.invoke(text)
+                    onSent?.invoke(text)
                 }
                 override fun onError(code: Int, desc: String?) {
                     lastError.value = "发送失败 $code ${desc ?: ""}"
