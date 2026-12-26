@@ -13,6 +13,7 @@ import com.ml.client.ui.AppViewModel
 import com.ml.client.ui.ChatScreen
 import com.ml.client.ui.LoginScreen
 import com.ml.client.ui.SessionScreen
+import com.ml.client.ui.DiscoverScreen
 import com.ml.client.ui.SettingsScreen
 import com.ml.client.ui.theme.MlTheme
 
@@ -37,6 +38,7 @@ private fun Root() {
     when {
         !vm.loggedIn -> LoginScreen(vm)
         vm.showSettings -> SettingsScreen(vm)
+        vm.showDiscover -> DiscoverScreen(vm)
         vm.peer.isNotEmpty() -> ChatScreen(vm)
         else -> SessionScreen(vm)
     }

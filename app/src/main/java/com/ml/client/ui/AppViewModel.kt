@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ml.client.App
+import com.ml.client.data.FlowUser
 import com.ml.client.im.IM
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -20,6 +21,11 @@ class AppViewModel : ViewModel() {
     val nickname: String get() = store.nickname
     val robot get() = App.robot
     var showSettings by mutableStateOf(false)
+    var showDiscover by mutableStateOf(false)
+    var flows by mutableStateOf<List<FlowUser>>(emptyList())
+    var flowsBusy by mutableStateOf(false)
+    var flowsPage by mutableIntStateOf(1)
+    var flowsTip by mutableStateOf("")
 
     init {
         // 已有登录态时自动连 IM
@@ -118,5 +124,47 @@ class AppViewModel : ViewModel() {
 
     private fun launch_ui(block: () -> Unit) {
         viewModelScope.launch { block() }
+    }
+
+    fun loadFlows(reset: Boolean = true) {
+        if (flowsBusy) return
+        flowsBusy = true
+        val page = if (reset) 1 else flowsPage + 1
+        thread {
+            val r = try { api.flows(page) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                flowsBusy = false
+                if (r == null) { flowsTip = "网络异常"; return@launch }
+                if (r.code != 200) { flowsTip = r.msg.ifBlank { "加载失败" }; return@launch }
+                val list = r.data ?: emptyList()
+                flows = if (reset) list else flows + list
+                flowsPage = page
+                flowsTip = if (list.isEmpty()) "没有更多了" else ""
+            }
+        }
+    }
+
+    fun doLove(u: FlowUser) {
+        if (u.isLove) return
+        thread {
+            val r = try { api.love(u.id) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                if (r?.code == 200) {
+                    flows = flows.map { if (it.id == u.id) it.copy(isLove = true) else it }
+                } else flowsTip = r?.msg ?: "喜欢失败"
+            }
+        }
+    }
+
+    fun doFollow(u: FlowUser) {
+        if (u.follow) return
+        thread {
+            val r = try { api.follow(u.id) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                if (r?.code == 200) {
+                    flows = flows.map { if (it.id == u.id) it.copy(follow = true) else it }
+                } else flowsTip = r?.msg ?: "关注失败"
+            }
+        }
     }
 }

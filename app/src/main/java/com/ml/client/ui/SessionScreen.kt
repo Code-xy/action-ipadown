@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -62,6 +63,9 @@ fun SessionScreen(vm: AppViewModel) {
                     color = if (state == 2) Online else TextDim,
                     fontSize = 12.sp
                 )
+            }
+            IconButton(onClick = { vm.showDiscover = true }) {
+                Icon(Icons.Filled.Explore, null, tint = TextDim)
             }
             IconButton(onClick = { vm.showSettings = true }) {
                 Icon(Icons.Filled.Settings, null, tint = TextDim)

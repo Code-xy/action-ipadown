@@ -3,6 +3,7 @@ package com.ml.client.net
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.ml.client.data.ApiResp
+import com.ml.client.data.FlowUser
 import com.ml.client.data.LoginData
 import com.ml.client.data.UserProfile
 import okhttp3.FormBody
@@ -96,6 +97,29 @@ class Api(private val store: com.ml.client.data.Store) {
             .add("msg", msg)
             .build()
         val b = Request.Builder().url(base + "messages/repeats")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 捞瓶：漂流列表 */
+    fun flows(page: Int): ApiResp<List<FlowUser>> {
+        val b = Request.Builder().url(base + "flows?page=" + page)
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<List<FlowUser>>>() {})
+    }
+
+    /** 喜欢 */
+    fun love(id: Int): ApiResp<String> {
+        val form = FormBody.Builder().add("love_id", id.toString()).build()
+        val b = Request.Builder().url(base + "loves")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 关注 */
+    fun follow(id: Int): ApiResp<String> {
+        val form = FormBody.Builder().add("user_id", id.toString()).build()
+        val b = Request.Builder().url(base + "follows")
         headers().forEach { (k, v) -> b.addHeader(k, v) }
         return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
     }
