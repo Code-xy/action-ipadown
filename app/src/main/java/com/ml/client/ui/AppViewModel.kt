@@ -19,6 +19,13 @@ class AppViewModel : ViewModel() {
 
     val nickname: String get() = store.nickname
 
+    init {
+        // 已有登录态时自动连 IM
+        if (store.isLogin && store.sig.isNotBlank()) {
+            IM.login(store.userId.toString(), store.sig)
+        }
+    }
+
     var phone by mutableStateOf(store.phone)
     var code by mutableStateOf("")
     var busy by mutableStateOf(false)
