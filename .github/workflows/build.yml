@@ -16,7 +16,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          ls "$ANDROID_HOME/platforms" || true
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
@@ -25,7 +28,13 @@ jobs:
           set +e
           gradle assembleDebug --no-daemon --stacktrace > build.log 2>&1
           echo "EXIT=$?" >> build.log
-          tail -40 build.log
+          tail -50 build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
       - name: publish
         if: always()
         run: |
@@ -38,4 +47,4 @@ jobs:
           git config user.name ci
           git add -A
           git commit -qm "ci build" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:ci-out
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:ci-out || true
