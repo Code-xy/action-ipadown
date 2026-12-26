@@ -17,7 +17,7 @@ import com.tencent.imsdk.v2.V2TIMValueCallback
 import kotlinx.coroutines.flow.MutableStateFlow
 
 object IM {
-    const val SDK_APP_ID = 1600164423
+    const val SDK_APP_ID = 1600093767
 
     private var inited = false
     private var listenerAdded = false
