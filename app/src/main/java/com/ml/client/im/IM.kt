@@ -85,7 +85,7 @@ object IM {
         val img = m.imageElem
         if (img != null) {
             val list = img.imageList
-            val url = list?.firstOrNull { it.type == V2TIMImageElem.V2TIMImage.V2TIM_IMAGE_TYPE_THUMB }?.url
+            val url = list?.firstOrNull { it.type == V2TIMImageElem.V2TIM_IMAGE_TYPE_THUMB }?.url
                 ?: list?.firstOrNull()?.url ?: ""
             return ChatMsg(m.msgID ?: "", m.isSelf, "[图片]", m.timestamp, m.status, 1, url)
         }
