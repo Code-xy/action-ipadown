@@ -11,9 +11,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +26,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ml.client.data.SessionItem
@@ -97,6 +103,56 @@ fun SessionScreen(vm: AppViewModel) {
                     Text("还没有会话", color = TextDim, fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("去首页点点赞、丢个瓶子就会有人来找你", color = Color(0xFF4A4F63), fontSize = 12.sp)
+                    Spacer(Modifier.height(22.dp))
+                    var showDlg by remember { mutableStateOf(false) }
+                    var peerInput by remember { mutableStateOf("") }
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(Purple, Blue)))
+                            .clickable { showDlg = true }
+                            .padding(horizontal = 22.dp, vertical = 11.dp)
+                    ) {
+                        Text("手动发起会话", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+                    if (showDlg) {
+                        AlertDialog(
+                            onDismissRequest = { showDlg = false },
+                            containerColor = CardBg,
+                            title = { Text("发起会话", color = TextMain, fontSize = 16.sp) },
+                            text = {
+                                Column {
+                                    Text("输入对方的用户 ID", color = TextDim, fontSize = 12.sp)
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = peerInput,
+                                        onValueChange = { peerInput = it.filter { c -> c.isDigit() }.take(10) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = Purple, unfocusedBorderColor = Divide,
+                                            focusedContainerColor = Color(0xFF101219),
+                                            unfocusedContainerColor = Color(0xFF101219),
+                                            cursorColor = Purple,
+                                            focusedTextColor = TextMain, unfocusedTextColor = TextMain
+                                        )
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    if (peerInput.isNotBlank()) {
+                                        vm.openChat(peerInput, peerInput)
+                                        showDlg = false
+                                    }
+                                }) { Text("开始", color = Purple) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showDlg = false }) { Text("取消", color = TextDim) }
+                            }
+                        )
+                    }
                 }
             }
         } else {
