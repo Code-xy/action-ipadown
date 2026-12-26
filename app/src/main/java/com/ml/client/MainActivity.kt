@@ -15,6 +15,7 @@ import com.ml.client.ui.LoginScreen
 import com.ml.client.ui.SessionScreen
 import com.ml.client.ui.DiscoverScreen
 import com.ml.client.ui.SettingsScreen
+import com.ml.client.ui.PublishScreen
 import com.ml.client.ui.WalletScreen
 import com.ml.client.ui.theme.MlTheme
 
@@ -41,6 +42,7 @@ private fun Root() {
         vm.showSettings -> SettingsScreen(vm)
         vm.showDiscover -> DiscoverScreen(vm)
         vm.showWallet -> WalletScreen(vm)
+        vm.showPublish -> PublishScreen(vm)
         vm.peer.isNotEmpty() -> ChatScreen(vm)
         else -> SessionScreen(vm)
     }

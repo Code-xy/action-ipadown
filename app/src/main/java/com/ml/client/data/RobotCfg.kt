@@ -42,7 +42,14 @@ data class RobotCfg(
 
     // ── 内容安全 ──
     var keywords: String = "加微信,加V,加QQ,加q,加我,多少钱,约,包养,转账,红包,私聊,微信号",
-    var dupThreshold: Int = 80       // 与最近说的话相似度≥N% 时改写/跳过
+    var dupThreshold: Int = 80,      // 与最近说的话相似度≥N% 时改写/跳过
+
+    // ── 自动捞瓶 ──
+    var autoPick: Boolean = false,
+    var pickMin: Int = 8,            // 间隔下限（分钟）
+    var pickMax: Int = 20,           // 间隔上限（分钟）
+    var autoLove: Int = 2,           // 每轮最多喜欢几个
+    var loveDaily: Int = 60          // 每日喜欢上限
 )
 
 class RobotStore(ctx: Context) {

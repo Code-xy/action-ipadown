@@ -151,4 +151,19 @@ class Api(private val store: com.ml.client.data.Store) {
         headers().forEach { (k, v) -> b.addHeader(k, v) }
         return exec(b.get().build(), object : TypeToken<ApiResp<List<WalletRecord>>>() {})
     }
+
+    /** 发瓶（发布动态） */
+    fun publishZone(content: String, city: String, lat: String, lng: String): ApiResp<String> {
+        val fb = okhttp3.FormBody.Builder()
+            .add("content", content)
+            .add("city", city)
+            .add("latitude", lat)
+            .add("longitude", lng)
+            .add("gps", "1")
+            .add("type", "1")
+            .build()
+        val b = Request.Builder().url(base + "zones")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(fb).build(), object : TypeToken<ApiResp<String>>() {})
+    }
 }

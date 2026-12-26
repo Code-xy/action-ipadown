@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -59,6 +60,7 @@ fun DiscoverScreen(vm: AppViewModel) {
             }
         }
 
+        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
@@ -77,7 +79,14 @@ fun DiscoverScreen(vm: AppViewModel) {
                     )
                 }
             }
-            item { Spacer(Modifier.height(30.dp)) }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+        FloatingActionButton(
+            onClick = { vm.showPublish = true },
+            containerColor = Purple,
+            contentColor = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).navigationBarsPadding()
+        ) { Icon(Icons.Filled.Add, null) }
         }
     }
 }

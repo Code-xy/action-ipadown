@@ -34,6 +34,10 @@ class AppViewModel : ViewModel() {
     var records by mutableStateOf<List<WalletRecord>>(emptyList())
     var walletTip by mutableStateOf("")
     var walletBusy by mutableStateOf(false)
+    var showPublish by mutableStateOf(false)
+    var publishText by mutableStateOf("")
+    var publishTip by mutableStateOf("")
+    var publishBusy by mutableStateOf(false)
 
     init {
         // 已有登录态时自动连 IM
@@ -202,6 +206,23 @@ class AppViewModel : ViewModel() {
                 walletBusy = false
                 walletTip = r?.msg ?: "网络异常"
                 if (r?.code == 200) loadWallet()
+            }
+        }
+    }
+
+    fun doPublish() {
+        if (publishBusy) return
+        val txt = publishText.trim()
+        if (txt.length < 2) { publishTip = "至少写两个字"; return }
+        publishBusy = true
+        publishTip = ""
+        thread {
+            val r = try { api.publishZone(txt, "北京", "39.908", "116.397") } catch (e: Exception) { null }
+            viewModelScope.launch {
+                publishBusy = false
+                if (r == null) { publishTip = "网络异常"; return@launch }
+                publishTip = r.msg.ifBlank { if (r.code == 200) "发布成功" else "发布失败" }
+                if (r.code == 200) { publishText = "" }
             }
         }
     }

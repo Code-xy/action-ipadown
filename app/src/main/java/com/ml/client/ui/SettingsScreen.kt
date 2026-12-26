@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ml.client.core.AutoPilot
 import com.ml.client.core.AutoReply
 import com.ml.client.ui.theme.*
 
@@ -29,6 +30,7 @@ import com.ml.client.ui.theme.*
 fun SettingsScreen(vm: AppViewModel) {
     val cfg = vm.robot.cfg
     val logs by AutoReply.logs.collectAsState()
+    val pilotLogs by AutoPilot.logs.collectAsState()
     var version by remember { mutableStateOf(0) }   // 强制刷新
 
     fun save(block: (com.ml.client.data.RobotCfg) -> Unit) {
@@ -114,6 +116,23 @@ fun SettingsScreen(vm: AppViewModel) {
                 Hint("命中风险词会自动换成安全话术；重复度太高会改写，防止被判复读机")
             } }
 
+            item { SectionCard("自动捞瓶") {
+                SwitchCardInline("启用自动捞瓶", cfg.autoPick) { save { c -> c.autoPick = it } }
+                SliderRow("间隔下限", "${cfg.pickMin} 分钟", cfg.pickMin.toFloat(), 3f..60f) { v ->
+                    save { c -> c.pickMin = v.toInt(); if (c.pickMax < c.pickMin + 3) c.pickMax = c.pickMin + 8 }
+                }
+                SliderRow("间隔上限", "${cfg.pickMax} 分钟", cfg.pickMax.toFloat(), 5f..120f) { v ->
+                    save { c -> c.pickMax = v.toInt() }
+                }
+                SliderRow("每轮喜欢", "${cfg.autoLove} 个", cfg.autoLove.toFloat(), 0f..5f) { v ->
+                    save { c -> c.autoLove = v.toInt() }
+                }
+                SliderRow("每日喜欢上限", "${cfg.loveDaily} 个", cfg.loveDaily.toFloat(), 10f..200f) { v ->
+                    save { c -> c.loveDaily = v.toInt() }
+                }
+                Hint("捞瓶只读列表不打扰别人；喜欢才会触发通知。建议每轮 1~2 个，别扫")
+            } }
+
             item { SectionCard("失败保护") {
                 SliderRow("连续失败", "${cfg.failLimit} 次", cfg.failLimit.toFloat(), 1f..10f) { v ->
                     save { c -> c.failLimit = v.toInt() }
@@ -129,6 +148,13 @@ fun SettingsScreen(vm: AppViewModel) {
                     Text("运行日志", color = TextMain, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("清空", color = Purple, fontSize = 12.sp, modifier = Modifier.clickable { AutoReply.clearLogs() })
                 }
+            }
+            if (pilotLogs.isNotEmpty()) {
+                item { Text("— 自动捞瓶 —", color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+                items(pilotLogs.reversed()) { line ->
+                    Text(line, color = Color(0xFF7E94AA), fontSize = 11.5.sp, modifier = Modifier.padding(vertical = 2.dp))
+                }
+                item { Spacer(Modifier.height(8.dp)); Text("— 自动回复 —", color = TextDim, fontSize = 11.sp) }
             }
             if (logs.isEmpty()) {
                 item { Text("暂无记录，收到消息后这里会显示每次的决策原因", color = Color(0xFF4A4F63), fontSize = 12.sp) }

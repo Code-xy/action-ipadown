@@ -2,6 +2,7 @@ package com.ml.client
 
 import android.app.Application
 import com.ml.client.data.Store
+import com.ml.client.core.AutoPilot
 import com.ml.client.core.AutoReply
 import com.ml.client.data.RobotStore
 import com.ml.client.im.IM
@@ -22,5 +23,6 @@ class App : Application() {
         api = Api(store)
         robot = RobotStore(this)
         AutoReply.init(robot)
+        AutoPilot.init(robot) { api }
     }
 }
