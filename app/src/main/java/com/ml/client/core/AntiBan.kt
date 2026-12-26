@@ -47,7 +47,7 @@ object AntiBan {
 
     fun split(cfg: RobotCfg, text: String): List<String> {
         if (text.length < 8 || Random.nextInt(100) >= cfg.splitChance) return listOf(text)
-        val marks = listOf("，", "。", "！", "？", "~", "…")
+        val marks = listOf('，', '。', '！', '？', '~', '…')
         val idx = text.indices.filter { text[it] in marks && it >= 4 && it < text.length - 3 }
         if (idx.isEmpty()) return listOf(text)
         val cut = idx[Random.nextInt(idx.size)]
