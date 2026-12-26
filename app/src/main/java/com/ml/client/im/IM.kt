@@ -3,6 +3,7 @@ package com.ml.client.im
 import android.content.Context
 import com.ml.client.data.ChatMsg
 import com.ml.client.data.SessionItem
+import com.tencent.imsdk.v2.V2TIMAdvancedMsgListener
 import com.tencent.imsdk.v2.V2TIMCallback
 import com.tencent.imsdk.v2.V2TIMConversation
 import com.tencent.imsdk.v2.V2TIMConversationResult
@@ -10,6 +11,7 @@ import com.tencent.imsdk.v2.V2TIMManager
 import com.tencent.imsdk.v2.V2TIMMessage
 import com.tencent.imsdk.v2.V2TIMSDKConfig
 import com.tencent.imsdk.v2.V2TIMSDKListener
+import com.tencent.imsdk.v2.V2TIMImage
 import com.tencent.imsdk.v2.V2TIMSendCallback
 import com.tencent.imsdk.v2.V2TIMSimpleMsgListener
 import com.tencent.imsdk.v2.V2TIMUserInfo
@@ -56,23 +58,42 @@ object IM {
             })
         if (!listenerAdded) {
             listenerAdded = true
-            V2TIMManager.getInstance().addSimpleMsgListener(object : V2TIMSimpleMsgListener() {
-                override fun onRecvC2CTextMessage(msgID: String?, sender: V2TIMUserInfo?, text: String?) {
-                    val uid = sender?.userID ?: ""
-                    if (uid.isNotEmpty() && uid == currentPeer) {
-                        messages.value = messages.value + ChatMsg(
-                            msgID ?: System.currentTimeMillis().toString(),
-                            false, text ?: "", System.currentTimeMillis() / 1000
-                        )
+            V2TIMManager.getMessageManager().addAdvancedMsgListener(
+                object : V2TIMAdvancedMsgListener() {
+                    override fun onRecvNewMessage(msg: V2TIMMessage?) {
+                        msg ?: return
+                        val uid = if (msg.isSelf) "" else (msg.userID ?: "")
+                        val bean = parse(msg)
+                        if (uid.isNotEmpty() && uid == currentPeer) {
+                            messages.value = messages.value + bean
+                        }
+                        loadSessions()
+                        if (bean.type == 0) {
+                            try { AutoReply.onRecv(uid, uid, bean.text) } catch (_: Throwable) { }
+                        }
                     }
-                    loadSessions()
-                    // 自动回复
-                    try {
-                        AutoReply.onRecv(uid, sender?.nickName ?: uid, text ?: "")
-                    } catch (_: Throwable) { }
-                }
-            })
+                })
         }
+    }
+
+    /** 统一把 IM 消息转成界面模型 */
+    private fun parse(m: V2TIMMessage): ChatMsg {
+        val text = m.textElem?.text
+        if (text != null) {
+            return ChatMsg(m.msgID ?: "", m.isSelf, text, m.timestamp, m.status, 0)
+        }
+        val img = m.imageElem
+        if (img != null) {
+            val list = img.imageList
+            val url = list?.firstOrNull { it.type == V2TIMImage.V2TIM_IMAGE_TYPE_THUMB }?.url
+                ?: list?.firstOrNull()?.url ?: ""
+            return ChatMsg(m.msgID ?: "", m.isSelf, "[图片]", m.timestamp, m.status, 1, url)
+        }
+        val snd = m.soundElem
+        if (snd != null) {
+            return ChatMsg(m.msgID ?: "", m.isSelf, "[语音] ${snd.duration}\"", m.timestamp, m.status, 2)
+        }
+        return ChatMsg(m.msgID ?: "", m.isSelf, "[其他消息]", m.timestamp, m.status, 3)
     }
 
     fun login(userId: String, sig: String) {
@@ -132,15 +153,7 @@ object IM {
             .getC2CHistoryMessageList(peer, 40, null,
                 object : V2TIMValueCallback<MutableList<V2TIMMessage>> {
                     override fun onSuccess(msgs: MutableList<V2TIMMessage>?) {
-                        messages.value = (msgs ?: mutableListOf()).map {
-                            ChatMsg(
-                                msgId = it.msgID ?: "",
-                                isSelf = it.isSelf,
-                                text = it.textElem?.text ?: "",
-                                time = it.timestamp,
-                                status = it.status
-                            )
-                        }
+                        messages.value = (msgs ?: mutableListOf()).map { parse(it) }
                     }
                     override fun onError(code: Int, desc: String?) {
                         lastError.value = "拉消息失败 $code ${desc ?: ""}"
@@ -189,5 +202,49 @@ object IM {
             })
         latch.await(15, TimeUnit.SECONDS)
         return ok
+    }
+
+    /** 手动发图片 */
+    fun sendImage(path: String, onResult: ((Boolean) -> Unit)? = null) {
+        val peer = currentPeer
+        if (peer.isEmpty() || path.isEmpty()) return
+        val msg = V2TIMManager.getMessageManager().createImageMessage(path)
+        V2TIMManager.getMessageManager().sendMessage(
+            msg, peer, null, V2TIMMessage.V2TIM_PRIORITY_NORMAL, false, null,
+            object : V2TIMSendCallback<V2TIMMessage> {
+                override fun onProgress(progress: Int) {}
+                override fun onSuccess(m: V2TIMMessage?) {
+                    messages.value = messages.value + ChatMsg(
+                        m?.msgID ?: System.currentTimeMillis().toString(),
+                        true, "[图片]", System.currentTimeMillis() / 1000, 1, path
+                    )
+                    onResult?.invoke(true)
+                }
+                override fun onError(code: Int, desc: String?) {
+                    lastError.value = "图片发送失败 $code ${desc ?: ""}"
+                    onResult?.invoke(false)
+                }
+            })
+    }
+
+    /** 发 emoji（文本形式，官方客户端会正常显示） */
+    fun sendEmoji(emoji: String) {
+        val peer = currentPeer
+        if (peer.isEmpty()) return
+        val msg = V2TIMManager.getMessageManager().createTextMessage(emoji)
+        V2TIMManager.getMessageManager().sendMessage(
+            msg, peer, null, V2TIMMessage.V2TIM_PRIORITY_NORMAL, false, null,
+            object : V2TIMSendCallback<V2TIMMessage> {
+                override fun onProgress(progress: Int) {}
+                override fun onSuccess(m: V2TIMMessage?) {
+                    messages.value = messages.value + ChatMsg(
+                        m?.msgID ?: System.currentTimeMillis().toString(),
+                        true, emoji, System.currentTimeMillis() / 1000
+                    )
+                }
+                override fun onError(code: Int, desc: String?) {
+                    lastError.value = "表情发送失败 $code"
+                }
+            })
     }
 }

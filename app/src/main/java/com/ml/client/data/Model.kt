@@ -41,5 +41,8 @@ data class ChatMsg(
     val isSelf: Boolean,
     val text: String,
     val time: Long,
-    val status: Int = 1
+    val status: Int = 1,
+    /** 0=文本 1=图片 2=语音 3=自定义 */
+    val type: Int = 0,
+    val url: String = ""
 )

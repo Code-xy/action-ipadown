@@ -1,9 +1,17 @@
 package com.ml.client.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -11,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,13 +29,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.ml.client.data.ChatMsg
 import com.ml.client.im.IM
 import com.ml.client.ui.theme.*
+import java.io.File
+
+private val EMOJIS = listOf(
+    "😀","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉",
+    "😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪",
+    "🤨","🧐","🤓","😎","🥳","😏","😒","😞","😔","😟","😕","🙁",
+    "😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯",
+    "😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫",
+    "🤥","😶","😐","😑","😬","🙄","😯","😦"
+)
 
 @Composable
 fun ChatScreen(vm: AppViewModel) {
@@ -33,7 +56,22 @@ fun ChatScreen(vm: AppViewModel) {
     val name by IM.peerName.collectAsState()
     val err by IM.lastError.collectAsState()
     var input by remember { mutableStateOf("") }
+    var showEmoji by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val ctx = LocalContext.current
+
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val f = copyToCache(ctx, uri)
+            if (f != null) {
+                sending = true
+                IM.sendImage(f.absolutePath) { sending = false }
+            }
+        }
+    }
 
     LaunchedEffect(msgs.size) {
         if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.size - 1)
@@ -57,7 +95,7 @@ fun ChatScreen(vm: AppViewModel) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(name.ifBlank { "聊天" }, color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("在线", color = Online, fontSize = 11.sp)
+                Text(if (sending) "发送中…" else "在线", color = if (sending) TextDim else Online, fontSize = 11.sp)
             }
         }
 
@@ -81,7 +119,35 @@ fun ChatScreen(vm: AppViewModel) {
                     }
                 }
             }
-            items(msgs, key = { it.msgId }) { m -> Bubble(m) }
+            items(msgs, key = { it.msgId.ifBlank { it.time.toString() + it.text.hashCode() } }) { m ->
+                Bubble(m, vm.peer)
+            }
+        }
+
+        // 表情面板
+        AnimatedVisibility(visible = showEmoji) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(8),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .background(Color(0xFF12141D)),
+                contentPadding = PaddingValues(8.dp)
+            ) {
+                gridItems(EMOJIS) { e ->
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                IM.sendEmoji(e)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(e, fontSize = 22.sp)
+                    }
+                }
+            }
         }
 
         // 输入栏
@@ -90,15 +156,23 @@ fun ChatScreen(vm: AppViewModel) {
                 .fillMaxWidth()
                 .background(Color(0xFF12141D))
                 .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
+            IconButton(onClick = { showEmoji = !showEmoji }) {
+                Icon(Icons.Filled.EmojiEmotions, null, tint = if (showEmoji) Purple else TextDim)
+            }
+            IconButton(onClick = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }) {
+                Icon(Icons.Filled.Add, null, tint = TextDim)
+            }
             Box(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Color(0xFF1E2130))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
             ) {
                 TextField(
                     value = input,
@@ -118,7 +192,7 @@ fun ChatScreen(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(7.dp))
             Box(
                 Modifier
                     .size(46.dp)
@@ -130,6 +204,7 @@ fun ChatScreen(vm: AppViewModel) {
                     .clickable(enabled = input.isNotBlank()) {
                         vm.send(input.trim())
                         input = ""
+                        showEmoji = false
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -144,14 +219,14 @@ fun ChatScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun Bubble(m: ChatMsg) {
+private fun Bubble(m: ChatMsg, peer: String) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = if (m.isSelf) Arrangement.End else Arrangement.Start
     ) {
         Box(
             Modifier
-                .widthIn(max = 280.dp)
+                .widthIn(max = 240.dp)
                 .clip(
                     if (m.isSelf) RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
                     else RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
@@ -160,14 +235,45 @@ private fun Bubble(m: ChatMsg) {
                     if (m.isSelf) Brush.linearGradient(listOf(Purple, PurpleDeep))
                     else Brush.linearGradient(listOf(Color(0xFF222636), Color(0xFF222636)))
                 )
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(if (m.type == 1) 3.dp else 13.dp)
         ) {
-            Text(
-                m.text,
-                color = if (m.isSelf) Color.White else TextMain,
-                fontSize = 15.sp,
-                lineHeight = 21.sp
-            )
+            when (m.type) {
+                1 -> {
+                    val model: Any? = when {
+                        m.url.startsWith("http") -> m.url
+                        m.url.isNotBlank() -> File(m.url)
+                        else -> null
+                    }
+                    if (model != null) {
+                        AsyncImage(
+                            model = model,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .widthIn(max = 220.dp)
+                                .heightIn(max = 280.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                        )
+                    } else {
+                        Text("[图片]", color = Color.White, fontSize = 14.sp)
+                    }
+                }
+                2 -> Text(m.text, color = if (m.isSelf) Color.White else TextMain, fontSize = 15.sp)
+                else -> Text(
+                    m.text,
+                    color = if (m.isSelf) Color.White else TextMain,
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp
+                )
+            }
         }
     }
 }
+
+private fun copyToCache(ctx: android.content.Context, uri: Uri): File? = try {
+    val f = File(ctx.cacheDir, "img_${System.currentTimeMillis()}.jpg")
+    ctx.contentResolver.openInputStream(uri)?.use { input ->
+        f.outputStream().use { input.copyTo(it) }
+    }
+    if (f.length() > 0) f else null
+} catch (e: Exception) { null }
