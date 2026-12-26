@@ -20,7 +20,7 @@ object AntiBan {
 
     private val states = ConcurrentHashMap<String, PeerState>()
 
-    fun state(peer: String) = states.getOrPut(peer) { PeerState() }
+    private fun state(peer: String) = states.getOrPut(peer) { PeerState() }
 
     /** 能否回复；返回 null 表示可以，否则返回原因 */
     fun blockReason(cfg: RobotCfg, peer: String, hourly: Int, daily: Int): String? {
@@ -48,7 +48,7 @@ object AntiBan {
     fun split(cfg: RobotCfg, text: String): List<String> {
         if (text.length < 8 || Random.nextInt(100) >= cfg.splitChance) return listOf(text)
         val marks = listOf("，", "。", "！", "？", "~", "…")
-        val idx = text.indices.filter { text[it] in marks && it in 4 until text.length - 3 }
+        val idx = text.indices.filter { text[it] in marks && it >= 4 && it < text.length - 3 }
         if (idx.isEmpty()) return listOf(text)
         val cut = idx[Random.nextInt(idx.size)]
         val a = text.substring(0, cut + 1).trim()

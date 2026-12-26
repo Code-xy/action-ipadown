@@ -2,6 +2,7 @@ package com.ml.client.data
 
 import android.content.Context
 import com.google.gson.Gson
+import java.util.Calendar
 
 /** AI + 防封 配置（整体 JSON 存一个 key，读写简单） */
 data class RobotCfg(
@@ -78,12 +79,12 @@ class RobotStore(ctx: Context) {
         set(v) = sp.edit().putString("hk", hourKey()).putInt("hc", v).apply()
 
     fun todayKey(): String {
-        val c = java.util.Calendar.getInstance()
+        val c = Calendar.getInstance()
         return "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
 
     fun hourKey(): String {
-        val c = java.util.Calendar.getInstance()
+        val c = Calendar.getInstance()
         return "${c.get(Calendar.DAY_OF_YEAR)}-${c.get(Calendar.HOUR_OF_DAY)}"
     }
 }
