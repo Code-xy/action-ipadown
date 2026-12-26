@@ -11,7 +11,7 @@ import com.tencent.imsdk.v2.V2TIMManager
 import com.tencent.imsdk.v2.V2TIMMessage
 import com.tencent.imsdk.v2.V2TIMSDKConfig
 import com.tencent.imsdk.v2.V2TIMSDKListener
-import com.tencent.imsdk.v2.V2TIMImage
+import com.tencent.imsdk.v2.V2TIMImageElem
 import com.tencent.imsdk.v2.V2TIMSendCallback
 import com.tencent.imsdk.v2.V2TIMSimpleMsgListener
 import com.tencent.imsdk.v2.V2TIMUserInfo
@@ -85,7 +85,7 @@ object IM {
         val img = m.imageElem
         if (img != null) {
             val list = img.imageList
-            val url = list?.firstOrNull { it.type == V2TIMImage.V2TIM_IMAGE_TYPE_THUMB }?.url
+            val url = list?.firstOrNull { it.type == V2TIMImageElem.V2TIMImage.V2TIM_IMAGE_TYPE_THUMB }?.url
                 ?: list?.firstOrNull()?.url ?: ""
             return ChatMsg(m.msgID ?: "", m.isSelf, "[图片]", m.timestamp, m.status, 1, url)
         }
@@ -215,8 +215,12 @@ object IM {
                 override fun onProgress(progress: Int) {}
                 override fun onSuccess(m: V2TIMMessage?) {
                     messages.value = messages.value + ChatMsg(
-                        m?.msgID ?: System.currentTimeMillis().toString(),
-                        true, "[图片]", System.currentTimeMillis() / 1000, 1, path
+                        msgId = m?.msgID ?: System.currentTimeMillis().toString(),
+                        isSelf = true,
+                        text = "[图片]",
+                        time = System.currentTimeMillis() / 1000,
+                        type = 1,
+                        url = path
                     )
                     onResult?.invoke(true)
                 }
