@@ -1,0 +1,102 @@
+package com.ml.client.net
+
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.ml.client.data.ApiResp
+import com.ml.client.data.LoginData
+import com.ml.client.data.UserProfile
+import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
+
+class Api(private val store: com.ml.client.data.Store) {
+
+    private val base = "http://api.moliaos.com/"
+    private val gson = Gson()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private fun headers(): Map<String, String> {
+        val m = linkedMapOf(
+            "d" to store.deviceId,
+            "e" to "0",
+            "av" to "38",
+            "v" to "1.8.0",
+            "c" to "xiaomi",
+            "b" to "Redmi:M2012K11AC",
+            "User-Agent" to "okhttp/4.12.0"
+        )
+        if (store.token.isNotBlank()) m["t"] = store.token
+        return m
+    }
+
+    private fun <T> exec(req: Request, type: TypeToken<ApiResp<T>>): ApiResp<T> {
+        client.newCall(req).execute().use { resp ->
+            val body = resp.body?.string() ?: ""
+            return gson.fromJson(body, type.type) ?: ApiResp(-1, "empty", null)
+        }
+    }
+
+    /** 登录（必须是 PUT） */
+    fun login(phone: String, code: String): ApiResp<LoginData> {
+        val form = FormBody.Builder()
+            .add("phone", phone)
+            .add("code", code)
+            .add("unusual", "0")
+            .build()
+        val b = Request.Builder().url(base + "login")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        val req = b.put(form).build()
+        return exec(req, object : TypeToken<ApiResp<LoginData>>() {})
+    }
+
+    /** 一键登录（阿里号码认证拿到的 accessToken） */
+    fun loginByToken(accessToken: String): ApiResp<LoginData> {
+        val form = FormBody.Builder()
+            .add("accessToken", accessToken)
+            .add("unusual", "0")
+            .build()
+        val b = Request.Builder().url(base + "login")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.put(form).build(), object : TypeToken<ApiResp<LoginData>>() {})
+    }
+
+    /** 发验证码 */
+    fun sendCode(phone: String): ApiResp<String> {
+        val form = FormBody.Builder().add("phone", phone).build()
+        val b = Request.Builder().url(base + "codes")
+        headers().filterKeys { it != "t" }.forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 是否被拉黑预检（不消耗验证码） */
+    fun checkDeleted(phone: String, code: String): ApiResp<String> {
+        val url = base + "users/v2/deletes?phone=" + phone + "&code=" + code + "&unusual=0"
+        val b = Request.Builder().url(url)
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    fun profile(uid: Int): ApiResp<UserProfile> {
+        val b = Request.Builder().url(base + "users/" + uid + "?id=" + uid)
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<UserProfile>>() {})
+    }
+
+    /** 官方客户端每条消息都会上报，这里保持同样节奏（4 条一批由上层控制） */
+    fun reportMessage(toId: String, msg: String): ApiResp<String> {
+        val form = FormBody.Builder()
+            .add("user_id", store.userId.toString())
+            .add("to_id", toId)
+            .add("msg", msg)
+            .build()
+        val b = Request.Builder().url(base + "messages/repeats")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+}

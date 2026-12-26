@@ -1,0 +1,113 @@
+package com.ml.client.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ml.client.App
+import com.ml.client.im.IM
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
+
+class AppViewModel : ViewModel() {
+
+    private val store get() = App.store
+    private val api get() = App.api
+
+    val nickname: String get() = store.nickname
+
+    var phone by mutableStateOf(store.phone)
+    var code by mutableStateOf("")
+    var busy by mutableStateOf(false)
+    var tip by mutableStateOf("")
+    var countdown by mutableIntStateOf(0)
+    var loggedIn by mutableStateOf(store.isLogin)
+    var deviceId by mutableStateOf(store.deviceId)
+    var peer by mutableStateOf("")
+    var peerName by mutableStateOf("")
+
+    private var reportBuf = ArrayList<String>()
+
+    fun sendCode() {
+        if (phone.length != 11) { tip = "请输入 11 位手机号"; return }
+        if (countdown > 0) return
+        busy = true
+        thread {
+            val r = try { api.sendCode(phone) } catch (e: Exception) { null }
+            launch_ui {
+                busy = false
+                if (r == null) { tip = "网络异常"; return@launch_ui }
+                tip = r.msg
+                if (r.code == 200) startCountdown()
+            }
+        }
+    }
+
+    private fun startCountdown() {
+        viewModelScope.launch {
+            countdown = 60
+            while (countdown > 0) { delay(1000); countdown -= 1 }
+        }
+    }
+
+    fun login() {
+        if (phone.length != 11) { tip = "请输入手机号"; return }
+        if (code.isBlank()) { tip = "请输入验证码"; return }
+        busy = true
+        tip = ""
+        thread {
+            val r = try { api.login(phone, code.trim()) } catch (e: Exception) { null }
+            launch_ui {
+                busy = false
+                val d = r?.data
+                if (r == null) { tip = "网络异常"; return@launch_ui }
+                if (r.code != 200 || d == null) { tip = r.msg.ifBlank { "登录失败" }; return@launch_ui }
+                store.saveLogin(d, phone)
+                deviceId = store.deviceId
+                loggedIn = true
+                IM.login(d.id.toString(), d.sig)
+            }
+        }
+    }
+
+    fun rotateDevice() {
+        store.logout()
+        deviceId = store.rotateDevice()
+        loggedIn = false
+        tip = "已切换设备，请重新登录"
+        IM.logout()
+    }
+
+    fun openChat(uid: String, name: String) {
+        peer = uid
+        peerName = name
+        IM.openChat(uid, name)
+    }
+
+    fun closeChat() {
+        peer = ""
+        IM.closeChat()
+    }
+
+    fun send(text: String) {
+        if (text.isBlank()) return
+        IM.sendText(text) { msg ->
+            // 与官方客户端一致：攒 4 条上报一次
+            synchronized(reportBuf) {
+                reportBuf.add(msg)
+                if (reportBuf.size >= 4) {
+                    val batch = ArrayList(reportBuf)
+                    reportBuf.clear()
+                    thread { try { api.reportMessage(peer, batch.last()) } catch (_: Exception) {} }
+                }
+            }
+        }
+    }
+
+    private fun launch_ui(block: () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+}

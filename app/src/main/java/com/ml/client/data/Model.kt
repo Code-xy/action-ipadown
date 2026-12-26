@@ -1,0 +1,45 @@
+package com.ml.client.data
+
+data class LoginData(
+    val id: Int = 0,
+    val nickname: String = "",
+    val avatar: String = "",
+    val token: String = "",
+    val sig: String = "",
+    val first: Int = 0
+)
+
+data class ApiResp<T>(
+    val code: Int = 0,
+    val msg: String = "",
+    val data: T? = null
+)
+
+data class UserProfile(
+    val id: Int = 0,
+    val nickname: String = "",
+    val avatar: String = "",
+    val sign: String = "",
+    val sex: Int = 0,
+    val score: Int = 0,
+    val coin: Int = 0,
+    val member_level: Int = 0,
+    val auth: Int = -1
+)
+
+data class SessionItem(
+    val userId: String,
+    val name: String,
+    val avatar: String = "",
+    val lastMsg: String = "",
+    val time: Long = 0L,
+    val unread: Int = 0
+)
+
+data class ChatMsg(
+    val msgId: String,
+    val isSelf: Boolean,
+    val text: String,
+    val time: Long,
+    val status: Int = 1
+)

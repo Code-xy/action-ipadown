@@ -1,0 +1,41 @@
+name: build-apk
+on:
+  push:
+    branches-ignore: [ 'ci-out' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: assemble
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          echo "EXIT=$?" >> build.log
+          tail -40 build.log
+      - name: publish
+        if: always()
+        run: |
+          mkdir -p out
+          cp -f app/build/outputs/apk/debug/*.apk out/ 2>/dev/null || true
+          cp -f build.log out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.email ci@local
+          git config user.name ci
+          git add -A
+          git commit -qm "ci build" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:ci-out
