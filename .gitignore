@@ -1,0 +1,4 @@
+app-debug.apk
+*.apk
+.gradle/
+build/
