@@ -69,7 +69,7 @@ object AutoPilot {
             val cfg = s.cfg
 
             if (!cfg.autoPick) { delay(20_000); continue }
-            if (!s.isLogin) { delay(60_000); continue }
+            if (!com.ml.client.App.store.isLogin) { delay(60_000); continue }
 
             if (cfg.nightOn && AntiBan.inNight(cfg.nightStart, cfg.nightEnd)) {
                 log("夜间静默中，自动捞瓶暂停")
