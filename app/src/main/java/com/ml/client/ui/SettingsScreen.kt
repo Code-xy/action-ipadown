@@ -155,6 +155,13 @@ fun SettingsScreen(vm: AppViewModel) {
                 SliderRow("每日喜欢上限", "${cfg.loveDaily} 个", cfg.loveDaily.toFloat(), 10f..200f) { v ->
                     save { c -> c.loveDaily = v.toInt() }
                 }
+                SwitchCardInline("捞到后自动打招呼（私聊）", cfg.pickGreet) { save { c -> c.pickGreet = it } }
+                SliderRow("每轮打招呼", "${cfg.greetMax} 个", cfg.greetMax.toFloat(), 0f..3f) { v ->
+                    save { c -> c.greetMax = v.toInt() }
+                }
+                SliderRow("每日打招呼上限", "${cfg.greetDaily} 个", cfg.greetDaily.toFloat(), 0f..50f) { v ->
+                    save { c -> c.greetDaily = v.toInt() }
+                }
                 Spacer(Modifier.height(8.dp))
                 Box(
                     Modifier

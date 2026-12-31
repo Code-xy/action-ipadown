@@ -49,7 +49,10 @@ data class RobotCfg(
     var pickMin: Int = 8,            // 间隔下限（分钟）
     var pickMax: Int = 20,           // 间隔上限（分钟）
     var autoLove: Int = 2,           // 每轮最多喜欢几个
-    var loveDaily: Int = 60          // 每日喜欢上限
+    var loveDaily: Int = 60,         // 每日喜欢上限
+    var pickGreet: Boolean = false,  // 捞到后自动打招呼
+    var greetMax: Int = 1,           // 每轮最多打招呼几个
+    var greetDaily: Int = 10         // 每日打招呼上限
 )
 
 class RobotStore(ctx: Context) {
