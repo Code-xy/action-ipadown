@@ -38,6 +38,10 @@ class AppViewModel : ViewModel() {
     var publishText by mutableStateOf("")
     var publishTip by mutableStateOf("")
     var publishBusy by mutableStateOf(false)
+    var modelList by mutableStateOf<List<String>>(emptyList())
+    var showModelPicker by mutableStateOf(false)
+    var modelLoading by mutableStateOf(false)
+    var modelTip by mutableStateOf("")
 
     init {
         // 已有登录态时自动连 IM
@@ -223,6 +227,23 @@ class AppViewModel : ViewModel() {
                 if (r == null) { publishTip = "网络异常"; return@launch }
                 publishTip = r.msg.ifBlank { if (r.code == 200) "发布成功" else "发布失败" }
                 if (r.code == 200) { publishText = "" }
+            }
+        }
+    }
+
+    fun loadModels() {
+        if (modelLoading) return
+        val c = robot.cfg
+        if (c.apiBase.isBlank()) { modelTip = "先填接口地址"; return }
+        modelLoading = true
+        modelTip = ""
+        thread {
+            val list = try { com.ml.client.net.AiClient().models(c.apiBase, c.apiKey) }
+                       catch (e: Exception) { emptyList<String>() }
+            viewModelScope.launch {
+                modelLoading = false
+                if (list.isEmpty()) modelTip = "没拉到模型，检查地址/Key"
+                else { modelList = list; showModelPicker = true; modelTip = "共 ${list.size} 个" }
             }
         }
     }

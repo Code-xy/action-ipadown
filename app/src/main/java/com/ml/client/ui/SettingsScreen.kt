@@ -65,6 +65,23 @@ fun SettingsScreen(vm: AppViewModel) {
                 Field("接口地址", cfg.apiBase) { save { c -> c.apiBase = it } }
                 Field("API Key", cfg.apiKey, true) { save { c -> c.apiKey = it } }
                 Field("模型", cfg.model) { save { c -> c.model = it } }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF232637))
+                            .clickable(enabled = !vm.modelLoading) { vm.loadModels() }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            if (vm.modelLoading) "拉取中…" else "拉取模型列表",
+                            color = if (vm.modelLoading) TextDim else Purple, fontSize = 12.sp
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    if (vm.modelTip.isNotBlank())
+                        Text(vm.modelTip, color = Color(0xFF8E94AA), fontSize = 11.sp)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text("语气", color = TextDim, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
@@ -135,6 +152,16 @@ fun SettingsScreen(vm: AppViewModel) {
                 SliderRow("每日喜欢上限", "${cfg.loveDaily} 个", cfg.loveDaily.toFloat(), 10f..200f) { v ->
                     save { c -> c.loveDaily = v.toInt() }
                 }
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brush.horizontalGradient(listOf(Purple.copy(alpha = 0.9f), Blue.copy(alpha = 0.7f))))
+                        .clickable { com.ml.client.core.AutoPilot.runOnce() }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text("立即测试一次（不等间隔）", color = Color.White, fontSize = 12.5.sp) }
                 Hint("捞瓶只读列表不打扰别人；喜欢才会触发通知。建议每轮 1~2 个，别扫")
             } }
 
@@ -170,6 +197,36 @@ fun SettingsScreen(vm: AppViewModel) {
             }
             item { Spacer(Modifier.height(40.dp)) }
         }
+    }
+
+    if (vm.showModelPicker) {
+        AlertDialog(
+            onDismissRequest = { vm.showModelPicker = false },
+            containerColor = CardBg,
+            title = { Text("选择模型（${vm.modelList.size}）", color = TextMain, fontSize = 15.sp) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    items(vm.modelList) { m ->
+                        Text(
+                            m,
+                            color = if (m == cfg.model) Purple else TextMain,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    save { c -> c.model = m }
+                                    vm.showModelPicker = false
+                                }
+                                .padding(vertical = 9.dp, horizontal = 4.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.showModelPicker = false }) { Text("关闭", color = TextDim) }
+            }
+        )
     }
 }
 

@@ -47,4 +47,22 @@ class AiClient {
             return text
         }
     }
+
+    /** 拉取可用模型列表（OpenAI 兼容 /models） */
+    fun models(base: String, key: String): List<String> {
+        val url = base.trimEnd('/') + "/models"
+        val req = Request.Builder()
+            .url(url)
+            .addHeader("Authorization", "Bearer $key")
+            .get()
+            .build()
+        client.newCall(req).execute().use { r ->
+            val body = r.body?.string() ?: ""
+            if (!r.isSuccessful) throw RuntimeException("HTTP ${r.code}: ${body.take(120)}")
+            @Suppress("UNCHECKED_CAST")
+            val root = gson.fromJson(body, Map::class.java) as Map<String, Any?>
+            val data = root["data"] as? List<*>
+            return data?.mapNotNull { (it as? Map<*, *>)?.get("id") as? String }?.sorted() ?: emptyList()
+        }
+    }
 }
