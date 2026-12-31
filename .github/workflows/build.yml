@@ -23,6 +23,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
+      - name: keystore
+        run: |
+          if [ -f keystore/ml.b64 ]; then
+            mkdir -p keystore
+            base64 -d keystore/ml.b64 > keystore/ml.jks
+            echo "keystore decoded: $(wc -c < keystore/ml.jks) bytes"
+          fi
       - name: assemble
         run: |
           set +e
