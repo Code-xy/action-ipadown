@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +37,8 @@ import com.ml.client.ui.theme.*
 @Composable
 fun DiscoverScreen(vm: AppViewModel) {
     LaunchedEffect(Unit) { if (vm.flows.isEmpty()) vm.loadFlows(true) }
+
+    BackHandler { vm.showDiscover = false }
 
     Column(Modifier.fillMaxSize().background(Bg)) {
         Row(

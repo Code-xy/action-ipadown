@@ -93,7 +93,14 @@ object IM {
         if (snd != null) {
             return ChatMsg(m.msgID ?: "", m.isSelf, "[语音] ${snd.duration}\"", m.timestamp, m.status, 2)
         }
-        return ChatMsg(m.msgID ?: "", m.isSelf, "[其他消息]", m.timestamp, m.status, 3)
+        val custom = m.customElem
+        if (custom != null) {
+            val desc = custom.desc?.trim().orEmpty()
+            val data = try { custom.data?.toString(Charsets.UTF_8)?.trim().orEmpty() } catch (e: Throwable) { "" }
+            val txt = desc.ifBlank { data.take(60) }
+            return ChatMsg(m.msgID ?: "", m.isSelf, txt.ifBlank { "[互动消息]" }, m.timestamp, m.status, 3)
+        }
+        return ChatMsg(m.msgID ?: "", m.isSelf, "[消息]", m.timestamp, m.status, 3)
     }
 
     fun login(userId: String, sig: String) {
@@ -153,7 +160,8 @@ object IM {
             .getC2CHistoryMessageList(peer, 40, null,
                 object : V2TIMValueCallback<MutableList<V2TIMMessage>> {
                     override fun onSuccess(msgs: MutableList<V2TIMMessage>?) {
-                        messages.value = (msgs ?: mutableListOf()).map { parse(it) }
+                        // IM 历史消息是倒序（最新在前），必须反转
+                        messages.value = (msgs ?: mutableListOf()).map { parse(it) }.reversed()
                     }
                     override fun onError(code: Int, desc: String?) {
                         lastError.value = "拉消息失败 $code ${desc ?: ""}"

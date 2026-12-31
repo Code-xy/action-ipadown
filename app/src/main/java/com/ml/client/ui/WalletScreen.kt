@@ -30,6 +30,8 @@ fun WalletScreen(vm: AppViewModel) {
     var account by remember { mutableStateOf("") }
     var pick by remember { mutableIntStateOf(0) }
 
+    BackHandler { vm.showWallet = false }
+
     Column(
         Modifier
             .fillMaxSize()

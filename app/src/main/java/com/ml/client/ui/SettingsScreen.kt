@@ -38,6 +38,8 @@ fun SettingsScreen(vm: AppViewModel) {
         version++
     }
 
+    BackHandler { vm.showSettings = false }
+
     Column(Modifier.fillMaxSize().background(Bg)) {
         // 顶栏
         Row(

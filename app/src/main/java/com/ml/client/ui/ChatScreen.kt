@@ -1,6 +1,7 @@
 package com.ml.client.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,11 +74,13 @@ fun ChatScreen(vm: AppViewModel) {
         }
     }
 
-    LaunchedEffect(msgs.size) {
-        if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.size - 1)
+    LaunchedEffect(msgs.size, msgs.lastOrNull()?.msgId) {
+        if (msgs.isNotEmpty()) runCatching { listState.animateScrollToItem(msgs.size - 1) }
     }
 
-    Column(Modifier.fillMaxSize().background(Bg)) {
+    BackHandler { vm.closeChat() }
+
+    Column(Modifier.fillMaxSize().background(Bg).imePadding()) {
 
         // 顶部
         Row(
