@@ -227,46 +227,54 @@ private fun Bubble(m: ChatMsg, peer: String) {
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = if (m.isSelf) Arrangement.End else Arrangement.Start
     ) {
-        Box(
-            Modifier
-                .widthIn(max = 240.dp)
-                .clip(
-                    if (m.isSelf) RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
-                    else RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
-                )
-                .background(
-                    if (m.isSelf) Brush.linearGradient(listOf(Purple, PurpleDeep))
-                    else Brush.linearGradient(listOf(Color(0xFF222636), Color(0xFF222636)))
-                )
-                .padding(if (m.type == 1) 3.dp else 13.dp)
-        ) {
-            when (m.type) {
-                1 -> {
-                    val model: Any? = when {
-                        m.url.startsWith("http") -> m.url
-                        m.url.isNotBlank() -> File(m.url)
-                        else -> null
+        Column(horizontalAlignment = if (m.isSelf) Alignment.End else Alignment.Start) {
+            Box(
+                Modifier
+                    .widthIn(max = 240.dp)
+                    .clip(
+                        if (m.isSelf) RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)
+                        else RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
+                    )
+                    .background(
+                        if (m.isSelf) Brush.linearGradient(listOf(Purple, PurpleDeep))
+                        else Brush.linearGradient(listOf(Color(0xFF222636), Color(0xFF222636)))
+                    )
+                    .padding(if (m.type == 1) 3.dp else 13.dp)
+            ) {
+                when (m.type) {
+                    1 -> {
+                        val model: Any? = when {
+                            m.url.startsWith("http") -> m.url
+                            m.url.isNotBlank() -> File(m.url)
+                            else -> null
+                        }
+                        if (model != null) {
+                            AsyncImage(
+                                model = model,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .widthIn(max = 220.dp)
+                                    .heightIn(max = 280.dp)
+                                    .clip(RoundedCornerShape(15.dp))
+                            )
+                        } else Text("[图片]", color = Color.White, fontSize = 14.sp)
                     }
-                    if (model != null) {
-                        AsyncImage(
-                            model = model,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .widthIn(max = 220.dp)
-                                .heightIn(max = 280.dp)
-                                .clip(RoundedCornerShape(15.dp))
-                        )
-                    } else {
-                        Text("[图片]", color = Color.White, fontSize = 14.sp)
-                    }
+                    2 -> Text(m.text, color = if (m.isSelf) Color.White else TextMain, fontSize = 15.sp)
+                    else -> Text(
+                        m.text,
+                        color = if (m.isSelf) Color.White else TextMain,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp
+                    )
                 }
-                2 -> Text(m.text, color = if (m.isSelf) Color.White else TextMain, fontSize = 15.sp)
-                else -> Text(
-                    m.text,
-                    color = if (m.isSelf) Color.White else TextMain,
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp
+            }
+            if (m.isSelf && m.type == 0) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    if (m.read) "已读" else "未读",
+                    color = if (m.read) Online.copy(alpha = 0.85f) else Color(0xFF5A6076),
+                    fontSize = 9.5.sp
                 )
             }
         }

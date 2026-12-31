@@ -44,7 +44,9 @@ data class ChatMsg(
     val status: Int = 1,
     /** 0=文本 1=图片 2=语音 3=自定义 */
     val type: Int = 0,
-    val url: String = ""
+    val url: String = "",
+    /** 对方是否已读（仅自己发的消息有效） */
+    val read: Boolean = false
 )
 
 data class FlowUser(

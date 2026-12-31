@@ -15,6 +15,7 @@ import com.tencent.imsdk.v2.V2TIMImageElem
 import com.tencent.imsdk.v2.V2TIMSendCallback
 import com.tencent.imsdk.v2.V2TIMSimpleMsgListener
 import com.tencent.imsdk.v2.V2TIMUserInfo
+import com.tencent.imsdk.v2.V2TIMMessageReceipt
 import com.tencent.imsdk.v2.V2TIMValueCallback
 import com.ml.client.core.AutoReply
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,15 @@ object IM {
             listenerAdded = true
             V2TIMManager.getMessageManager().addAdvancedMsgListener(
                 object : V2TIMAdvancedMsgListener() {
+                    override fun onRecvMessageReadReceipts(receipts: MutableList<V2TIMMessageReceipt>?) {
+                        receipts ?: return
+                        val ids = receipts.mapNotNull { it.messageID }.toSet()
+                        if (ids.isEmpty()) return
+                        messages.value = messages.value.map {
+                            if (it.msgId in ids) it.copy(read = true) else it
+                        }
+                    }
+
                     override fun onRecvNewMessage(msg: V2TIMMessage?) {
                         msg ?: return
                         val uid = if (msg.isSelf) "" else (msg.userID ?: "")
@@ -68,6 +78,13 @@ object IM {
                             messages.value = messages.value + bean
                         }
                         loadSessions()
+                        // 告诉对方"我读了"
+                        if (!msg.isSelf) {
+                            try {
+                                V2TIMManager.getMessageManager()
+                                    .sendMessageReadReceipts(mutableListOf(msg), null)
+                            } catch (_: Throwable) { }
+                        }
                         if (bean.type == 0) {
                             try { AutoReply.onRecv(uid, uid, bean.text) } catch (_: Throwable) { }
                         }
@@ -156,6 +173,16 @@ object IM {
         currentPeer = peer
         peerName.value = name
         messages.value = emptyList()
+        // 清掉这个会话的未读（服务端 + 本地）
+        sessions.value = sessions.value.map { if (it.userId == peer) it.copy(unread = 0) else it }
+        try {
+            V2TIMManager.getConversationManager().cleanConversationUnreadMessageCount(
+                "c2c_" + peer, 0, 0,
+                object : V2TIMCallback {
+                    override fun onSuccess() { loadSessions() }
+                    override fun onError(code: Int, desc: String?) { }
+                })
+        } catch (_: Throwable) { }
         V2TIMManager.getMessageManager()
             .getC2CHistoryMessageList(peer, 40, null,
                 object : V2TIMValueCallback<MutableList<V2TIMMessage>> {
@@ -175,6 +202,7 @@ object IM {
         val peer = currentPeer
         if (peer.isEmpty() || text.isBlank()) return
         val msg = V2TIMManager.getMessageManager().createTextMessage(text)
+        try { msg.setNeedReadReceipt(true) } catch (_: Throwable) { }
         V2TIMManager.getMessageManager().sendMessage(
             msg, peer, null, V2TIMMessage.V2TIM_PRIORITY_NORMAL, false, null,
             object : V2TIMSendCallback<V2TIMMessage> {
