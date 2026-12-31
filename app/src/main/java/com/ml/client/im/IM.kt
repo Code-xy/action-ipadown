@@ -95,7 +95,7 @@ object IM {
         }
         val custom = m.customElem
         if (custom != null) {
-            val desc = custom.desc?.trim().orEmpty()
+            val desc = custom.description?.trim().orEmpty()
             val data = try { custom.data?.toString(Charsets.UTF_8)?.trim().orEmpty() } catch (e: Throwable) { "" }
             val txt = desc.ifBlank { data.take(60) }
             return ChatMsg(m.msgID ?: "", m.isSelf, txt.ifBlank { "[互动消息]" }, m.timestamp, m.status, 3)
