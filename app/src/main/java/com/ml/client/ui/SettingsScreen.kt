@@ -29,14 +29,16 @@ import com.ml.client.ui.theme.*
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {
-    val cfg = vm.robot.cfg
+    // 用可观察状态持有配置，改动即重组
+    var cfg by remember { mutableStateOf(vm.robot.cfg) }
     val logs by AutoReply.logs.collectAsState()
     val pilotLogs by AutoPilot.logs.collectAsState()
-    var version by remember { mutableStateOf(0) }   // 强制刷新
 
     fun save(block: (com.ml.client.data.RobotCfg) -> Unit) {
-        vm.robot.update { c -> block(c) }
-        version++
+        val c = cfg.copy()
+        block(c)
+        cfg = c              // 新对象 -> 触发重组
+        vm.robot.save(c)     // 落盘
     }
 
     BackHandler { vm.showSettings = false }
@@ -234,7 +236,7 @@ private fun SwitchCardInline(title: String, value: Boolean, onChange: (Boolean) 
 
 @Composable
 private fun Field(label: String, value: String, secret: Boolean = false, lines: Int = 1, onChange: (String) -> Unit) {
-    var text by remember(value) { mutableStateOf(value) }
+    var text by remember { mutableStateOf(value) }
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(label, color = TextDim, fontSize = 11.5.sp)
         Spacer(Modifier.height(4.dp))
