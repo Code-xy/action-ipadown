@@ -33,6 +33,9 @@ fun SettingsScreen(vm: AppViewModel) {
     var cfg by remember { mutableStateOf(vm.robot.cfg) }
     val logs by AutoReply.logs.collectAsState()
     val pilotLogs by AutoPilot.logs.collectAsState()
+    val allLogs = remember(pilotLogs, logs) {
+        (pilotLogs + logs).sortedByDescending { it.substringBefore("  ") }
+    }
 
     fun save(block: (com.ml.client.data.RobotCfg) -> Unit) {
         val c = cfg.copy()
@@ -181,18 +184,17 @@ fun SettingsScreen(vm: AppViewModel) {
                     Text("清空", color = Purple, fontSize = 12.sp, modifier = Modifier.clickable { AutoReply.clearLogs() })
                 }
             }
-            if (pilotLogs.isNotEmpty()) {
-                item { Text("— 自动捞瓶 —", color = TextDim, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp)) }
-                items(pilotLogs.reversed()) { line ->
-                    Text(line, color = Color(0xFF7E94AA), fontSize = 11.5.sp, modifier = Modifier.padding(vertical = 2.dp))
-                }
-                item { Spacer(Modifier.height(8.dp)); Text("— 自动回复 —", color = TextDim, fontSize = 11.sp) }
-            }
-            if (logs.isEmpty()) {
-                item { Text("暂无记录，收到消息后这里会显示每次的决策原因", color = Color(0xFF4A4F63), fontSize = 12.sp) }
+            if (allLogs.isEmpty()) {
+                item { Text("暂无记录。开启后这里会显示每次捞瓶/回复的决策原因", color = Color(0xFF4A4F63), fontSize = 12.sp) }
             } else {
-                items(logs.reversed()) { line ->
-                    Text(line, color = Color(0xFF8E94AA), fontSize = 11.5.sp, modifier = Modifier.padding(vertical = 2.dp))
+                items(allLogs) { line ->
+                    val isPick = line.contains("捞") || line.contains("喜欢")
+                    Text(
+                        line,
+                        color = if (isPick) Color(0xFF7E94AA) else Color(0xFF9E8FCF),
+                        fontSize = 11.5.sp,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
                 }
             }
             item { Spacer(Modifier.height(40.dp)) }
@@ -294,6 +296,7 @@ private fun SwitchCardInline(title: String, value: Boolean, onChange: (Boolean) 
 @Composable
 private fun Field(label: String, value: String, secret: Boolean = false, lines: Int = 1, onChange: (String) -> Unit) {
     var text by remember { mutableStateOf(value) }
+    LaunchedEffect(value) { if (text != value) text = value }
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(label, color = TextDim, fontSize = 11.5.sp)
         Spacer(Modifier.height(4.dp))
