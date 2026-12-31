@@ -63,7 +63,7 @@ object IM {
                 object : V2TIMAdvancedMsgListener() {
                     override fun onRecvMessageReadReceipts(receipts: MutableList<V2TIMMessageReceipt>?) {
                         receipts ?: return
-                        val ids = receipts.mapNotNull { it.messageID }.toSet()
+                        val ids = receipts.mapNotNull { it.msgID }.toSet()
                         if (ids.isEmpty()) return
                         messages.value = messages.value.map {
                             if (it.msgId in ids) it.copy(read = true) else it
