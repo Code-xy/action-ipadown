@@ -106,13 +106,13 @@ private fun FlowCard(vm: AppViewModel, u: FlowUser) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
-                if (u.avatar.isNotBlank()) {
+                if (!u.avatar.isNullOrBlank()) {
                     AsyncImage(
-                        model = u.avatar, contentDescription = null,
+                        model = u.avatar ?: "", contentDescription = null,
                         modifier = Modifier.size(52.dp).clip(CircleShape)
                     )
                 } else {
-                    Avatar(u.nickname, u.id.toString(), 52)
+                    Avatar(u.nickname.orEmpty(), u.id.toString(), 52)
                 }
                 if (u.online > 0) {
                     Box(
@@ -128,7 +128,7 @@ private fun FlowCard(vm: AppViewModel, u: FlowUser) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        u.nickname.ifBlank { "用户${u.id}" },
+                        u.nickname.orEmpty().ifBlank { "用户${u.id}" },
                         color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
@@ -149,19 +149,19 @@ private fun FlowCard(vm: AppViewModel, u: FlowUser) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     listOfNotNull(
-                        u.city.ifBlank { null },
+                        u.city?.ifBlank { null },
                         if (u.member_level > 1) "V${u.member_level}" else null,
-                        "❤ ${u.loves}"
+                        "❤ ${u.loves ?: "0"}"
                     ).joinToString(" · "),
                     color = TextDim, fontSize = 11.5.sp
                 )
             }
         }
 
-        if (u.sign.isNotBlank()) {
+        if (!u.sign.isNullOrBlank()) {
             Spacer(Modifier.height(10.dp))
             Text(
-                u.sign, color = Color(0xFFB6BCCD), fontSize = 12.5.sp, lineHeight = 18.sp,
+                u.sign ?: "", color = Color(0xFFB6BCCD), fontSize = 12.5.sp, lineHeight = 18.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
@@ -176,16 +176,16 @@ private fun FlowCard(vm: AppViewModel, u: FlowUser) {
                 text = if (u.follow) "已关注" else "关注",
                 active = u.follow, activeColor = Blue
             ) { vm.doFollow(u) }
-            ActionPill(text = "私聊", active = true, activeColor = Purple) {
+            ActionPill(text = "私聊", active = true, activeColor = Purple, enabled = true) {
                 vm.showDiscover = false
-                vm.openChat(u.id.toString(), u.nickname.ifBlank { u.id.toString() })
+                vm.openChat(u.id.toString(), u.nickname.orEmpty().ifBlank { u.id.toString() })
             }
         }
     }
 }
 
 @Composable
-private fun ActionPill(text: String, active: Boolean, activeColor: Color, onClick: () -> Unit) {
+private fun ActionPill(text: String, active: Boolean, activeColor: Color, enabled: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(10.dp))
@@ -193,7 +193,7 @@ private fun ActionPill(text: String, active: Boolean, activeColor: Color, onClic
                 if (active) Brush.linearGradient(listOf(activeColor.copy(alpha = 0.9f), activeColor.copy(alpha = 0.6f)))
                 else Brush.linearGradient(listOf(Color(0xFF232637), Color(0xFF232637)))
             )
-            .clickable(enabled = !active) { onClick() }
+            .clickable(enabled = enabled || !active) { onClick() }
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
         Text(text, color = if (active) Color.White else TextDim, fontSize = 12.sp)

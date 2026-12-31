@@ -49,13 +49,13 @@ data class ChatMsg(
 
 data class FlowUser(
     val id: Int = 0,
-    val nickname: String = "",
-    val avatar: String = "",
+    val nickname: String? = null,
+    val avatar: String? = null,
     val sex: Int = 0,
-    val city: String = "",
-    val sign: String = "",
+    val city: String? = null,
+    val sign: String? = null,
     val online: Int = 0,
-    val loves: String = "",
+    val loves: String? = null,
     @com.google.gson.annotations.SerializedName("is_love")
     val isLove: Boolean = false,
     val follow: Boolean = false,
@@ -63,7 +63,7 @@ data class FlowUser(
     val birthday: Long = 0,
     val height: Int = 0,
     val weight: Int = 0,
-    val job: String = "",
+    val job: String? = null,
     val auth: Int = -1
 )
 
