@@ -5,6 +5,18 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        create("fixed") {
+            val ks = rootProject.file("keystore/ml.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "mlclient123"
+                keyAlias = "ml"
+                keyPassword = "mlclient123"
+            }
+        }
+    }
+
     namespace = "com.ml.client"
     compileSdk = 34
 
@@ -17,9 +29,14 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     buildTypes {
+        debug {
+            if (rootProject.file("keystore/ml.jks").exists())
+                signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            if (rootProject.file("keystore/ml.jks").exists())
+                signingConfig = signingConfigs.getByName("fixed")
         }
     }
     compileOptions {
