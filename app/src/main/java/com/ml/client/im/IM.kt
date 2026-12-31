@@ -152,7 +152,14 @@ object IM {
                     sessions.value = list.mapNotNull { c ->
                         val uid = c.userID ?: return@mapNotNull null
                         val last = c.lastMessage
-                        val txt = last?.textElem?.text ?: ""
+                        val txt = when {
+                            last == null -> ""
+                            last.textElem?.text != null -> last.textElem.text
+                            last.customElem?.description != null -> last.customElem.description.orEmpty()
+                            last.imageElem != null -> "[图片]"
+                            last.soundElem != null -> "[语音]"
+                            else -> ""
+                        }
                         SessionItem(
                             userId = uid,
                             name = c.showName ?: uid,
