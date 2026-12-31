@@ -238,11 +238,12 @@ class AppViewModel : ViewModel() {
         modelLoading = true
         modelTip = ""
         thread {
+            var err = ""
             val list = try { com.ml.client.net.AiClient().models(c.apiBase, c.apiKey) }
-                       catch (e: Exception) { emptyList<String>() }
+                       catch (e: Exception) { err = e.message ?: e.javaClass.simpleName; emptyList<String>() }
             viewModelScope.launch {
                 modelLoading = false
-                if (list.isEmpty()) modelTip = "没拉到模型，检查地址/Key"
+                if (list.isEmpty()) modelTip = "失败：" + err.take(70)
                 else { modelList = list; showModelPicker = true; modelTip = "共 ${list.size} 个" }
             }
         }
