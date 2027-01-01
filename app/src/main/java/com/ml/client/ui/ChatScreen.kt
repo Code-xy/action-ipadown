@@ -223,6 +223,18 @@ fun ChatScreen(vm: AppViewModel) {
 
 @Composable
 private fun Bubble(m: ChatMsg, peer: String) {
+    if (m.type == 3) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(
+                m.text,
+                color = Color(0xFF6B7189),
+                fontSize = 11.5.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 30.dp)
+            )
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = if (m.isSelf) Arrangement.End else Arrangement.Start
