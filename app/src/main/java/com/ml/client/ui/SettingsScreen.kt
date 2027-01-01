@@ -95,6 +95,17 @@ fun SettingsScreen(vm: AppViewModel) {
                 Field("人设（留空用默认）", cfg.persona, false, 3) { save { c -> c.persona = it } }
             } }
 
+            item { SectionCard("记忆") {
+                SliderRow("短期记忆轮数", "${cfg.memTurns} 轮", cfg.memTurns.toFloat(), 2f..30f) { v ->
+                    save { c -> c.memTurns = v.toInt() }
+                }
+                SwitchCardInline("长期人物画像", cfg.profOn) { save { c -> c.profOn = it } }
+                SliderRow("每 N 轮提炼画像", "${cfg.profEvery} 轮", cfg.profEvery.toFloat(), 3f..30f) { v ->
+                    save { c -> c.profEvery = v.toInt() }
+                }
+                Hint("短期=每次带给 AI 的最近对话；画像=长期记住对方的性格/喜好/态度，永不过期")
+            } }
+
             item { SectionCard("节奏 · 拟人化") {
                 SliderRow("回复前等待", "${cfg.delayMin}~${cfg.delayMax} ms", cfg.delayMin.toFloat(), 500f..12000f) { v ->
                     save { c -> c.delayMin = v.toInt(); if (c.delayMax < c.delayMin + 500) c.delayMax = c.delayMin + 2500 }

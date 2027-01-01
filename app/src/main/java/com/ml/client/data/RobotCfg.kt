@@ -15,7 +15,9 @@ data class RobotCfg(
     var tone: String = "默认",
     var temperature: Float = 0.85f,
     var maxTokens: Int = 160,
-    var memTurns: Int = 12,
+    var memTurns: Int = 12,          // 短期记忆：带最近多少轮对话
+    var profOn: Boolean = true,      // 长期画像：每个聊天对象一份
+    var profEvery: Int = 10,         // 每 N 轮提炼一次画像
 
     // ── 节奏（拟人化核心）──
     var delayMin: Int = 1500,        // 回复前最小等待 ms

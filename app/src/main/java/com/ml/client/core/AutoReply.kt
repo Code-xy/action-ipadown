@@ -1,6 +1,7 @@
 package com.ml.client.core
 
 import com.ml.client.data.RobotCfg
+import com.ml.client.data.ProfileStore
 import com.ml.client.data.RobotStore
 import com.ml.client.im.IM
 import com.ml.client.net.AiClient
@@ -24,9 +25,10 @@ object AutoReply {
     private val history = ConcurrentHashMap<String, MutableList<Pair<String, String>>>()
 
     lateinit var store: RobotStore
+    lateinit var profiles: ProfileStore
     val logs = MutableStateFlow<List<String>>(emptyList())
 
-    fun init(s: RobotStore) { store = s }
+    fun init(s: RobotStore, p: ProfileStore) { store = s; profiles = p }
 
     private fun log(s: String) {
         val t = SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())
@@ -44,7 +46,7 @@ object AutoReply {
         "清冷文艺" to "淡淡的，略带文艺感"
     )
 
-    private fun systemPrompt(cfg: RobotCfg): String {
+    private fun systemPrompt(cfg: RobotCfg, peer: String): String {
         val persona = cfg.persona.ifBlank { "一个普通的年轻人，正在用漂流瓶聊天" }
         val tone = TONES[cfg.tone] ?: TONES["默认"]!!
         return """
@@ -58,7 +60,10 @@ object AutoReply {
 5. 不追问对方隐私，不发长段落
 6. 偶尔可以用"嗯""哈哈""诶"这种真实反应
 7. 不要每次都热情，偶尔冷一点、偶尔敷衍一句，像真人
-""".trimIndent()
+""".trimIndent() + run {
+        val prof = if (cfg.profOn) profiles.get(peer) else ""
+        if (prof.isBlank()) "" else "\n\n【你对这个人的既有印象，务必延续】\n$prof"
+    }
     }
 
     /** 收到一条消息 */
@@ -85,7 +90,7 @@ object AutoReply {
             }
 
             // 2) 调 AI
-            val msgs = mutableListOf("system" to systemPrompt(cfg))
+            val msgs = mutableListOf("system" to systemPrompt(cfg, peer))
             h.takeLast(cfg.memTurns * 2).forEach { msgs.add(it) }
 
             val reply = try {
@@ -129,6 +134,13 @@ object AutoReply {
             store.hourCount = store.hourCount + 1
             store.today = store.today + 1
             log("${name.ifBlank { peer }} 已回（${parts.size} 条，今日 ${store.today}）")
+            // 每 N 轮提炼一次长期画像
+            if (cfg.profOn) {
+                val turns = profiles.bumpTurns(peer)
+                if (cfg.profEvery > 0 && turns % cfg.profEvery == 0) {
+                    refineProfile(peer, name.ifBlank { peer }, h)
+                }
+            }
         }
     }
 
@@ -143,4 +155,25 @@ object AutoReply {
     }
 
     fun clearLogs() { logs.value = emptyList() }
+
+    /** 用最近对话提炼对方画像（长期记忆） */
+    private suspend fun refineProfile(peer: String, name: String, history: List<Pair<String, String>>) {
+        val cfg = store.cfg
+        val convo = history.takeLast(30).joinToString("\n") { (r, c) ->
+            (if (r == "user") name else "我") + ": " + c
+        }
+        val msgs = listOf(
+            "system" to "你是对话分析助手。只输出画像正文，不要解释、不要客套。",
+            "user" to "把下面这段聊天提炼成对方的画像，80 字以内，包含：年龄段、性格、喜好、说话风格、对我的态度。\n\n" + convo
+        )
+        try {
+            val p = ai.chat(cfg.apiBase, cfg.apiKey, cfg.model, msgs, 0.3f, 220)
+            if (p.isNotBlank()) {
+                profiles.put(peer, p.trim())
+                log("已更新画像（$name）：${p.trim().take(36)}…")
+            }
+        } catch (e: Exception) {
+            log("画像提炼失败：${e.message?.take(30)}")
+        }
+    }
 }
