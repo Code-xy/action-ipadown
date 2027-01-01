@@ -3,6 +3,7 @@ package com.ml.client.net
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.ml.client.data.ApiResp
+import com.ml.client.data.Bottle
 import com.ml.client.data.FlowUser
 import com.ml.client.data.LoginData
 import com.ml.client.data.RatioItem
@@ -165,5 +166,28 @@ class Api(private val store: com.ml.client.data.Store) {
         val b = Request.Builder().url(base + "zones")
         headers().forEach { (k, v) -> b.addHeader(k, v) }
         return exec(b.post(fb).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 捞瓶 */
+    fun pickBottle(): ApiResp<Bottle> {
+        val b = Request.Builder().url(base + "answers")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.get().build(), object : TypeToken<ApiResp<Bottle>>() {})
+    }
+
+    /** 扔瓶 */
+    fun throwBottle(content: String): ApiResp<String> {
+        val form = FormBody.Builder().add("content", content).build()
+        val b = Request.Builder().url(base + "answers")
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.post(form).build(), object : TypeToken<ApiResp<String>>() {})
+    }
+
+    /** 回复瓶子（对方会收到，自动建会话） */
+    fun replyBottle(id: Long, content: String): ApiResp<String> {
+        val form = FormBody.Builder().add("content", content).build()
+        val b = Request.Builder().url(base + "answers/" + id)
+        headers().forEach { (k, v) -> b.addHeader(k, v) }
+        return exec(b.put(form).build(), object : TypeToken<ApiResp<String>>() {})
     }
 }

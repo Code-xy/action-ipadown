@@ -83,3 +83,17 @@ data class WalletRecord(
     val created_at: String = "",
     val msg: String = ""
 )
+
+data class Bottle(
+    val id: Long = 0,
+    @com.google.gson.annotations.SerializedName("user_id")
+    val userId: Long = 0,
+    val content: String? = null,
+    val nickname: String? = null,
+    val avatar: String? = null,
+    val city: String? = null,
+    val sex: Int = 0,
+    val online: Int = 0,
+    val created_at: String? = null,
+    val member_level: Int = 0
+)

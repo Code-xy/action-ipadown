@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ml.client.App
+import com.ml.client.data.Bottle
 import com.ml.client.data.FlowUser
 import com.ml.client.data.RatioItem
 import com.ml.client.data.WalletRecord
@@ -42,6 +43,10 @@ class AppViewModel : ViewModel() {
     var showModelPicker by mutableStateOf(false)
     var modelLoading by mutableStateOf(false)
     var modelTip by mutableStateOf("")
+    var bottle by mutableStateOf<Bottle?>(null)
+    var bottleTip by mutableStateOf("")
+    var bottleBusy by mutableStateOf(false)
+    var showBottle by mutableStateOf(false)
 
     init {
         // 已有登录态时自动连 IM
@@ -247,5 +252,59 @@ class AppViewModel : ViewModel() {
                 else { modelList = list; showModelPicker = true; modelTip = "共 ${list.size} 个" }
             }
         }
+    }
+
+    fun pickBottle() {
+        if (bottleBusy) return
+        bottleBusy = true
+        bottleTip = ""
+        thread {
+            val r = try { api.pickBottle() } catch (e: Exception) { null }
+            viewModelScope.launch {
+                bottleBusy = false
+                when {
+                    r == null -> bottleTip = "网络异常"
+                    r.code != 200 -> bottleTip = r.msg.ifBlank { "捞瓶失败" }
+                    r.data == null || r.data!!.id == 0L -> bottleTip = "空瓶了，等会儿再来"
+                    else -> { bottle = r.data; bottleTip = "" }
+                }
+            }
+        }
+    }
+
+    fun replyBottle(text: String) {
+        val b = bottle ?: return
+        if (text.isBlank() || bottleBusy) return
+        bottleBusy = true
+        thread {
+            val r = try { api.replyBottle(b.id, text) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                bottleBusy = false
+                if (r?.code == 200) {
+                    bottleTip = "已回复 ${b.nickname ?: ""}"
+                    bottle = null
+                } else bottleTip = r?.msg ?: "回复失败"
+            }
+        }
+    }
+
+    fun throwBottle(text: String) {
+        if (text.isBlank() || publishBusy) return
+        publishBusy = true
+        publishTip = ""
+        thread {
+            val r = try { api.throwBottle(text) } catch (e: Exception) { null }
+            viewModelScope.launch {
+                publishBusy = false
+                if (r?.code == 200) { publishTip = "扔出去了"; publishText = "" }
+                else publishTip = r?.msg ?: "扔瓶失败"
+            }
+        }
+    }
+
+    fun closeBottleAndChat(b: Bottle) {
+        showBottle = false
+        bottle = null
+        openChat(b.userId.toString(), b.nickname.orEmpty().ifBlank { b.userId.toString() })
     }
 }

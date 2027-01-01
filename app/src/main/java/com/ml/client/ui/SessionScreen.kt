@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.LocalDrink
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -67,6 +68,9 @@ fun SessionScreen(vm: AppViewModel) {
             }
             IconButton(onClick = { vm.showWallet = true }) {
                 Icon(Icons.Filled.AccountBalanceWallet, null, tint = TextDim)
+            }
+            IconButton(onClick = { vm.showBottle = true }) {
+                Icon(Icons.Filled.LocalDrink, null, tint = TextDim)
             }
             IconButton(onClick = { vm.showDiscover = true }) {
                 Icon(Icons.Filled.Explore, null, tint = TextDim)

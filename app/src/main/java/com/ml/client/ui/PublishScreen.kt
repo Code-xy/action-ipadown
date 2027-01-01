@@ -31,7 +31,7 @@ fun PublishScreen(vm: AppViewModel) {
             IconButton(onClick = { vm.showPublish = false }) {
                 Icon(Icons.Filled.ArrowBack, null, tint = TextMain)
             }
-            Text("发漂流瓶", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("扔漂流瓶", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -68,7 +68,7 @@ fun PublishScreen(vm: AppViewModel) {
                         .height(50.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Brush.horizontalGradient(listOf(Purple, Blue)))
-                        .clickable(enabled = !vm.publishBusy) { vm.doPublish() },
+                        .clickable(enabled = !vm.publishBusy) { vm.throwBottle(vm.publishText.trim()) },
                     contentAlignment = Alignment.Center
                 ) {
                     if (vm.publishBusy) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
